@@ -2,9 +2,11 @@ import { createHash, createPublicKey, verify } from 'node:crypto';
 import Ajv2020 from 'ajv/dist/2020.js';
 import certificateSchema from '../format/schemas/certificate.schema.json' with { type: 'json' };
 import keySchema from '../format/schemas/keys.schema.json' with { type: 'json' };
+import receiptSchema from '../format/schemas/receipt.schema.json' with { type: 'json' };
 import { canonicalize, readJson } from './json.js';
 
 const ajv = new Ajv2020({ ownProperties: true, strictRequired: false });
+const validReceipt = ajv.compile(receiptSchema);
 const validCertificate = ajv.compile(certificateSchema);
 const validDirectory = ajv.compile(keySchema);
 const hash = (data) => createHash('sha256').update(data).digest('hex');
@@ -136,4 +138,55 @@ export function verifyCertificate(certificate, trustedKeys, document) {
   else if (result.document === 'mismatch') result.status = 'document_mismatch';
   else if (result.document === 'hash_missing') result.status = 'document_hash_missing';
   return result;
+}
+
+// Keep the certificate check distinct from the optional export assertion.
+// Only the exact bytes of the issuer-rendered file qualify for this comparison.
+export function verifyManuscript(certificate, trustedKeys, receipt, file) {
+  const result = {
+    ...verifyCertificate(certificate, trustedKeys),
+    receipt: 'unchecked',
+    file: 'unchecked',
+  };
+  if (result.status !== 'signature_valid') return result;
+  const fail = (status) => ({ ...result, status });
+  const original = unwrap(certificate, 'payload').payload;
+  if (!original.contentHash) return fail('document_hash_missing');
+  let envelope;
+  try {
+    envelope = readJson(receipt);
+  } catch {
+    return fail('invalid_receipt');
+  }
+  if (!validReceipt(envelope) || !isInstant(envelope.payload.issuedAt))
+    return fail('invalid_receipt');
+  const p = envelope.payload;
+  let key;
+  try {
+    key = selectKey(trustedKeys, p.signingKeyId);
+  } catch {
+    return fail('invalid_key_directory');
+  }
+  if (!key) return fail('unknown_receipt_key');
+  const sig = Buffer.from(envelope.signature, 'base64url');
+  if (
+    sig.length !== 64 ||
+    sig.toString('base64url') !== envelope.signature ||
+    !verify(null, Buffer.from(canonicalize(p)), key.key, sig)
+  ) {
+    result.receipt = 'invalid';
+    return fail('invalid_receipt_signature');
+  }
+  result.receipt = 'valid';
+  if (key.until !== null && p.issuedAt >= key.until) return fail('outside_receipt_key_window');
+  if (
+    p.issuedAt < original.issuedAt ||
+    p.certificateId !== original.certificateId ||
+    p.payloadSha256 !== result.payloadSha256
+  )
+    return fail('receipt_mismatch');
+  if (!(file instanceof Uint8Array)) throw new TypeError('Expected raw manuscript bytes.');
+  result.format = p.format;
+  result.file = file.byteLength === p.byteLength && hash(file) === p.sha256 ? 'match' : 'mismatch';
+  return result.file === 'match' ? { ...result, status: 'file_match' } : fail('file_mismatch');
 }

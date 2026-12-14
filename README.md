@@ -2,7 +2,7 @@
 
 Offline Ed25519 signature verification for Diglot and Copyeditor writing certificates. Use the command line or import the JavaScript function in a Node.js application. No service, account or API key is required. The verifier never follows links in a certificate.
 
-[Certificate specification](https://github.com/Writence-com/provenance-spec/tree/v1.0.0) · [Paper 17](https://writence.com/research/open-writing-provenance) · [License](LICENSE)
+[Certificate specification](https://github.com/Writence-com/provenance-spec/tree/v1.1.0) · [Paper 17](https://writence.com/research/open-writing-provenance) · [License](LICENSE)
 
 ## Try it locally
 
@@ -30,6 +30,19 @@ The synthetic example produces this result.
 ```
 
 Run it again with a different document file. The signature remains valid and the document result changes to `mismatch`. The process exits with code 1.
+
+## Match a manuscript export
+
+Use [Paper 18](https://writence.com/research/manuscript-provenance) mode for the raw bytes of an exported file. Both arguments are required. The file is never opened in a document reader.
+
+```
+E=format/examples
+node bin/verify.js "$E/v2.json" --keys "$E/manuscript/keys.json" --receipt "$E/manuscript/pdf.receipt.json" --file "$E/manuscript/manuscript.pdf"
+```
+
+The result is `file_match`. Swap just the PDF for `manuscript.docx` to get `file_mismatch`. Switch to `docx.receipt.json` as well and the check passes. The example uses different certificate and receipt keys. See also the [Python implementation](https://github.com/Writence-com/verify-python).
+
+In JavaScript use `verifyManuscript(certificateBytes, trustedKeysBytes, receiptBytes, fileBytes)` from the same module. Read the overall status. A receipt signature can pass even if the file or certificate does not correspond. Both signatures must be valid, both keys eligible and both bindings exact. Use `--document` only to compare the original stored body.
 
 ## Using an actual certificate
 
@@ -64,6 +77,10 @@ Pass original UTF-8 strings or byte arrays. Pre-parsed objects lose information 
 
 | Exit | Status | Meaning |
 | --- | --- | --- |
+| 0 | `file_match` | Both checks passed and the signed file digest and size match |
+| 1 | `invalid_receipt`, `invalid_receipt_signature` | Receipt structure or signature failed |
+| 1 | `unknown_receipt_key`, `outside_receipt_key_window` | Receipt key missing or ineligible |
+| 1 | `receipt_mismatch`, `file_mismatch` | Receipt does not correspond to this certificate and time, or file bytes differ |
 | 0 | `signature_valid` | Signature and key window passed, the record reports no revocation and any requested document comparison matched |
 | 1 | `sample`, `unsupported_version` | Unsigned demonstration or unsupported wire version |
 | 1 | `invalid_certificate`, `inconsistent_envelope` | Malformed input or conflicting copies of signed metadata |

@@ -1,15 +1,23 @@
 {
   "name": "@writence/verify",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Check the Ed25519 signature of a Writence writing certificate offline with an independently obtained key directory.",
   "type": "module",
   "license": "Apache-2.0",
-  "engines": { "node": ">=22.18.0" },
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "repository": "github:Writence-com/verify",
   "homepage": "https://writence.com/research/open-writing-provenance",
   "exports": "./src/index.js",
-  "bin": { "writence-verify": "./bin/verify.js" },
-  "scripts": { "test": "node --test" },
-  "dependencies": { "ajv": "8.20.0" }
+  "bin": {
+    "writence-verify": "./bin/verify.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ajv": "8.20.0"
+  }
 }

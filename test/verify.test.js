@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { verifyCertificate } from '../src/index.js';
+import { verifyCertificate, verifyManuscript } from '../src/index.js';
 import { canonicalize } from '../src/json.js';
 
 const path = (name) => fileURLToPath(new URL('../format/examples/' + name, import.meta.url));
@@ -195,4 +195,92 @@ test('CLI reports no document text and distinguishes usage and check failures', 
   assert.equal(run(...args, '--document', path('v1.json')).status, 1);
   assert.equal(run(path('v1.json')).status, 2);
   assert.equal(run(...args, '--document', path('missing')).status, 2);
+});
+
+const manuscript = (name) => read('manuscript/' + name);
+const keys = manuscript('keys.json');
+const pdf = manuscript('manuscript.pdf');
+const receipt = manuscript('pdf.receipt.json');
+for (const fmt of ['pdf', 'docx']) {
+  test('signed export ' + fmt, () => {
+    const file = manuscript('manuscript.' + fmt);
+    const record = manuscript(fmt + '.receipt.json');
+    const check = (input) => verifyManuscript(current, keys, record, input);
+    assert.deepEqual(check(file), {
+      ...verifyCertificate(current, keys),
+      status: 'file_match',
+      format: fmt,
+      receipt: 'valid',
+      file: 'match',
+    });
+    const copy = Buffer.from(file);
+    copy[30] ^= 1;
+    assert.equal(check(copy).status, 'file_mismatch');
+    assert.equal(check(file.subarray(1)).file, 'mismatch');
+  });
+}
+test('independent signatures, rotation and linkage', () => {
+  const check = (data, bundle = keys, cert = current) => verifyManuscript(cert, bundle, data, pdf);
+  assert.equal(check(receipt, directory).status, 'unknown_receipt_key');
+  assert.equal(check(receipt, keys, old).status, 'document_hash_missing');
+  assert.equal(check(receipt, keys, read('v2-revisions.json')).status, 'receipt_mismatch');
+  assert.equal(
+    check(
+      edit(receipt, (r) => {
+        r.payload.byteLength++;
+      }),
+    ).status,
+    'invalid_receipt_signature',
+  );
+  assert.equal(
+    check(
+      edit(receipt, (r) => {
+        r.payload.extra = true;
+      }),
+    ).status,
+    'invalid_receipt',
+  );
+  assert.equal(
+    check(
+      receipt,
+      keys,
+      edit(current, (c) => {
+        c.revokedAt = c.issuedAt;
+      }),
+    ).status,
+    'reported_revoked',
+  );
+  assert.equal(
+    check(
+      receipt,
+      edit(keys, (k) => {
+        k.previousKeys.push({
+          ...k.certificateKeys.pop(),
+          validUntil: JSON.parse(receipt).payload.issuedAt,
+        });
+      }),
+    ).status,
+    'outside_receipt_key_window',
+  );
+});
+test('CLI requires both inputs and rejects mixing stored and rendered bytes', () => {
+  const run = (...args) =>
+    spawnSync(process.execPath, [
+      fileURLToPath(new URL('../bin/verify.js', import.meta.url)),
+      path('v2.json'),
+      '--keys',
+      path('manuscript/keys.json'),
+      ...args,
+    ]);
+  const pair = [
+    '--receipt',
+    path('manuscript/pdf.receipt.json'),
+    '--file',
+    path('manuscript/manuscript.pdf'),
+  ];
+  assert.equal(run(...pair).status, 0);
+  assert.equal(run(...pair.slice(0, 2)).status, 2);
+  assert.equal(run(...pair.slice(2)).status, 2);
+  assert.equal(run(...pair, '--document', path('document.txt')).status, 2);
+  assert.equal(run(...pair.slice(0, 3), path('manuscript/manuscript.docx')).status, 1);
 });
