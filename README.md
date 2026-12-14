@@ -2,14 +2,14 @@
 
 Offline Ed25519 signature verification for Diglot and Copyeditor writing certificates. Use the command line or import the JavaScript function in a Node.js application. No service, account or API key is required. The verifier never follows links in a certificate.
 
-[Certificate specification](https://github.com/Writence-com/provenance-spec/tree/v1.1.0) · [Paper 17](https://writence.com/research/open-writing-provenance) · [License](LICENSE)
+[Certificate specification](https://github.com/openauthorship/provenance-spec/tree/v1.1.0) · [Paper 17](https://writence.com/research/open-writing-provenance) · [License](LICENSE)
 
 ## Try it locally
 
 Use Node.js 22.18 or later. Installation needs npm registry access. After installation, the checks run offline. This release is distributed through GitHub.
 
 ```sh
-git clone https://github.com/Writence-com/verify.git
+git clone https://github.com/openauthorship/verify.git
 cd verify
 npm ci --ignore-scripts --no-audit --no-fund
 npm test
@@ -40,7 +40,7 @@ E=format/examples
 node bin/verify.js "$E/v2.json" --keys "$E/manuscript/keys.json" --receipt "$E/manuscript/pdf.receipt.json" --file "$E/manuscript/manuscript.pdf"
 ```
 
-The result is `file_match`. Swap just the PDF for `manuscript.docx` to get `file_mismatch`. Switch to `docx.receipt.json` as well and the check passes. The example uses different certificate and receipt keys. See also the [Python implementation](https://github.com/Writence-com/verify-python).
+The result is `file_match`. Swap just the PDF for `manuscript.docx` to get `file_mismatch`. Switch to `docx.receipt.json` as well and the check passes. The example uses different certificate and receipt keys. See also the [Python implementation](https://github.com/openauthorship/verify-python).
 
 In JavaScript use `verifyManuscript(certificateBytes, trustedKeysBytes, receiptBytes, fileBytes)` from the same module. Read the overall status. A receipt signature can pass even if the file or certificate does not correspond. Both signatures must be valid, both keys eligible and both bindings exact. Use `--document` only to compare the original stored body.
 
