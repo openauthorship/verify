@@ -2,7 +2,7 @@
 
 Offline Ed25519 signature verification for Diglot and Copyeditor writing certificates. Use the command line or import the JavaScript function in a Node.js application. No service, account or API key is required. The verifier never follows links in a certificate.
 
-[Certificate specification](https://github.com/openauthorship/provenance-spec/tree/v1.1.0) · [Paper 17](https://writence.com/research/open-writing-provenance) · [License](LICENSE)
+[Certificate specification](https://github.com/openauthorship/provenance-spec/tree/v1.1.1) · [Paper 17](https://writence.com/research/open-writing-provenance) · [License](LICENSE)
 
 ## Try it locally
 
