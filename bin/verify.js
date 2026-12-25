@@ -5,7 +5,7 @@ import { verifyCertificate, verifyManuscript } from '../src/index.js';
 import { maxBytes } from '../src/json.js';
 
 const help = [
-  'Usage: writence-verify CERTIFICATE.json --keys TRUSTED.json [--document BODY | --receipt RECEIPT.json --file FILE]',
+  'Usage: openauthorship CERTIFICATE.json --keys TRUSTED.json [--document BODY | --receipt RECEIPT.json --file FILE]',
   'Inputs are local files. The key directory must come from an independent source.',
   'Exit 0 means the signature check and any requested document comparison passed.',
   'Current revocation and human authorship cannot be established offline.',

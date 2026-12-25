@@ -1,12 +1,19 @@
-# Writence Verify
+# Open Authorship Verify
 
 Offline Ed25519 signature verification for Diglot and Copyeditor writing certificates. Use the command line or import the JavaScript function in a Node.js application. No service, account or API key is required. The verifier never follows links in a certificate.
 
-[Certificate specification](https://github.com/openauthorship/provenance-spec/tree/v1.1.1) · [Paper 17](https://writence.com/research/open-writing-provenance) · [License](LICENSE)
+[Certificate specification](https://github.com/openauthorship/provenance-spec/tree/v1.1.1) · [Paper 17](https://writence.com/research/open-writing-provenance) · [License](https://github.com/openauthorship/verify/blob/main/LICENSE)
 
 ## Try it locally
 
-Use Node.js 22.18 or later. Installation needs npm registry access. After installation, the checks run offline. This release is distributed through GitHub.
+Use Node.js 22.18 or later. Installation needs npm registry access. After installation, the checks run offline.
+
+```sh
+npm install --global @openauthorship/verify
+openauthorship certificate.json --keys trusted-keys.json
+```
+
+The earlier command name `writence-verify` still works. To run the tests and the synthetic examples, clone the repository.
 
 ```sh
 git clone https://github.com/openauthorship/verify.git
@@ -51,8 +58,8 @@ In JavaScript use `verifyManuscript(certificateBytes, trustedKeysBytes, receiptB
 3. Save both inputs locally. The CLI accepts the original JSON objects and API responses wrapped in `data`. You may also supply the exact body bytes used at issuance. A reformatted export might have a different digest.
 
 ```sh
-node bin/verify.js certificate.json --keys trusted-keys.json
-node bin/verify.js certificate.json --keys trusted-keys.json --document stored-body.txt
+openauthorship certificate.json --keys trusted-keys.json
+openauthorship certificate.json --keys trusted-keys.json --document stored-body.txt
 ```
 
 The program reads regular files, up to 1 MiB per JSON input and 64 MiB for a document. JSON inputs allow up to 64 nested containers. No document text, name or title appears in the result. Treat even the payload digest as linkable metadata.
@@ -61,7 +68,7 @@ The program reads regular files, up to 1 MiB per JSON input and 64 MiB for a doc
 
 ```js
 import { readFileSync } from 'node:fs';
-import { verifyCertificate } from './src/index.js';
+import { verifyCertificate } from '@openauthorship/verify';
 
 const result = verifyCertificate(
   readFileSync('certificate.json'),
@@ -96,4 +103,4 @@ The verifier checks a signed summary. It cannot establish who composed the text,
 
 ## Source and licenses
 
-The implementation uses Node's built-in Ed25519 support and Ajv for JSON Schema 2020-12 validation. Source code is [Apache-2.0](LICENSE). The unmodified [format snapshot](format/) is [CC BY 4.0](format/LICENSE). See [NOTICE](NOTICE) for attribution. No private signing keys, production certificates or issuer scoring rules are distributed.
+The implementation uses Node's built-in Ed25519 support and Ajv for JSON Schema 2020-12 validation. Source code is [Apache-2.0](https://github.com/openauthorship/verify/blob/main/LICENSE). The unmodified [format snapshot](https://github.com/openauthorship/verify/tree/main/format) is [CC BY 4.0](https://github.com/openauthorship/verify/blob/main/format/LICENSE). See [NOTICE](https://github.com/openauthorship/verify/blob/main/NOTICE) for attribution. No private signing keys, production certificates or issuer scoring rules are distributed.
